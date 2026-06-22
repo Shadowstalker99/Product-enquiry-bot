@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Product Enquiries</title>
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-hover: #4338CA;
+            --bg: #F9FAFB;
+            --surface: #FFFFFF;
+            --text-main: #111827;
+            --text-muted: #6B7280;
+            --border: #E5E7EB;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            margin: 0;
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        header {
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-size: 1.875rem;
+            margin: 0 0 1.5rem 0;
+            font-weight: 700;
+        }
+
+        /* Stats Row */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background-color: var(--surface);
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            border: 1px solid var(--border);
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .stat-urgent { border-left: 4px solid var(--danger); }
+        .stat-urgent .stat-value { color: var(--danger); }
+
+        /* Controls */
+        .card {
+            background-color: var(--surface);
+            border-radius: 0.75rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            overflow-x: auto;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+        }
+
+        .filter-bar {
+            padding: 1.25rem 1.5rem;
+            background-color: #FFFFFF;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .search-group {
+            display: flex;
+            gap: 1rem;
+            flex: 1;
+            max-width: 600px;
+        }
+
+        input, select, button {
+            padding: 0.625rem 1rem;
+            border-radius: 0.5rem;
+            border: 1px solid var(--border);
+            font-size: 0.875rem;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        input { flex: 1; }
+        input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        button:hover { background-color: var(--primary-hover); }
+
+        /* Table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 1rem 1.5rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background-color: #F9FAFB;
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+
+        tbody tr:hover { background-color: #F9FAFB; }
+
+        .status-badge {
+            padding: 0.375rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .status-draft { background-color: #FEF3C7; color: #92400E; }
+        .status-submitted { background-color: #D1FAE5; color: #065F46; }
+        .status-urgent { background-color: #FEE2E2; color: #991B1B; animation: pulse 2s infinite; }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        .conf-badge {
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.375rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+        .conf-high { color: var(--success); background: #ECFDF5; }
+        .conf-med { color: var(--warning); background: #FFFBEB; }
+        .conf-low { color: var(--danger); background: #FEF2F2; }
+
+        .btn-logs {
+            background-color: transparent;
+            color: var(--primary);
+            border: 1px solid var(--primary);
+            padding: 0.375rem 0.75rem;
+            font-size: 0.75rem;
+        }
+
+        .btn-logs:hover { background-color: var(--primary); color: white; }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal {
+            background-color: var(--surface);
+            border-radius: 1rem;
+            width: 100%;
+            max-width: 650px;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 { margin: 0; font-size: 1.25rem; font-weight: 700; }
+
+        .close-btn {
+            background: #F3F4F6;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.25rem;
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            background-color: #F9FAFB;
+        }
+
+        .chat-message {
+            max-width: 85%;
+            padding: 1rem;
+            border-radius: 1rem;
+            font-size: 0.875rem;
+            line-height: 1.5;
+            position: relative;
+        }
+
+        .chat-customer {
+            background-color: var(--surface);
+            color: var(--text-main);
+            align-self: flex-start;
+            border-bottom-left-radius: 0;
+            box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+        }
+
+        .chat-system {
+            background-color: var(--primary);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 0;
+        }
+        
+        .chat-timestamp {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+            display: block;
+        }
+        .chat-system .chat-timestamp { color: rgba(255,255,255,0.7); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Product Enquiries Dashboard</h1>
+        
+        <div class="stats-row">
+            <div class="stat-card">
+                <span class="stat-label">Total Enquiries</span>
+                <span class="stat-value" id="stat-total">0</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Pending Drafts</span>
+                <span class="stat-value" id="stat-drafts">0</span>
+            </div>
+            <div class="stat-card stat-urgent">
+                <span class="stat-label">Urgent Action Required</span>
+                <span class="stat-value" id="stat-urgent">0</span>
+            </div>
+        </div>
+    </header>
+    
+    <div class="card">
+        <div class="filter-bar">
+            <div class="search-group">
+                <input type="text" id="searchInput" placeholder="Search by User ID or Name..." onkeyup="filterTable()">
+                <select id="statusFilter" onchange="loadEnquiries()">
+                    <option value="">All Statuses</option>
+                    <option value="DRAFT">Draft</option>
+                    <option value="SUBMITTED">Submitted</option>
+                    <option value="URGENT">Urgent</option>
+                </select>
+            </div>
+            <button onclick="loadEnquiries()">Refresh Data</button>
+        </div>
+        
+        <table id="enquiriesTable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>User</th>
+                    <th>Customer Name</th>
+                    <th>Product/Service</th>
+                    <th>Contact Info</th>
+                    <th>Budget</th>
+                    <th>Confidence</th>
+                    <th>Status</th>
+                    <th style="min-width: 120px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="enquiriesTableBody">
+                <tr><td colspan="9" style="text-align: center;">Loading data...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal-overlay" id="logsModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h2 id="modalTitle">Chat Logs</h2>
+            <button class="close-btn" onclick="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body" id="logsContainer"></div>
+    </div>
+</div>
+
+<script>
+    let allEnquiries = [];
+
+    async function loadEnquiries() {
+        const filter = document.getElementById('statusFilter').value;
+        const url = filter ? `/admin/enquiries?status=${filter}` : `/admin/enquiries`;
+        
+        try {
+            const response = await fetch(url);
+            const data = await response.json();
+            allEnquiries = data.enquiries;
+            renderTable(allEnquiries);
+            updateStats(allEnquiries);
+        } catch (error) {
+            console.error("Failed to load enquiries:", error);
+            document.getElementById('enquiriesTableBody').innerHTML = `<tr><td colspan="8" style="color:red; text-align:center;">Error loading data.</td></tr>`;
+        }
+    }
+
+    function updateStats(enquiries) {
+        document.getElementById('stat-total').innerText = enquiries.length;
+        document.getElementById('stat-drafts').innerText = enquiries.filter(e => e.status === 'DRAFT').length;
+        document.getElementById('stat-urgent').innerText = enquiries.filter(e => e.status === 'URGENT').length;
+    }
+
+    function filterTable() {
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        const filtered = allEnquiries.filter(e => 
+            e.user_id.toLowerCase().includes(searchTerm) || 
+            (e.customer_name && e.customer_name.toLowerCase().includes(searchTerm))
+        );
+        renderTable(filtered);
+    }
+
+    function getConfidenceBadge(score) {
+        if (score === null) return '-';
+        const percent = (score * 100).toFixed(0);
+        let cls = 'conf-low';
+        if (score >= 0.8) cls = 'conf-high';
+        else if (score >= 0.65) cls = 'conf-med';
+        return `<span class="conf-badge ${cls}">${percent}%</span>`;
+    }
+
+    function renderTable(enquiries) {
+        const tbody = document.getElementById('enquiriesTableBody');
+        tbody.innerHTML = '';
+        
+        if (enquiries.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color: var(--text-muted); padding: 3rem;">No matching enquiries found.</td></tr>`;
+            return;
+        }
+
+        enquiries.forEach(eq => {
+            const tr = document.createElement('tr');
+            let statusClass = 'status-draft';
+            if (eq.status === 'SUBMITTED') statusClass = 'status-submitted';
+            if (eq.status === 'URGENT') statusClass = 'status-urgent';
+
+            tr.innerHTML = `
+                <td><span style="color:var(--text-muted); font-weight:500;">#${eq.id}</span></td>
+                <td><code style="background:#F3F4F6; padding:0.25rem 0.5rem; border-radius:4px;">${eq.user_id}</code></td>
+                <td>${eq.customer_name || '<span style="color:var(--text-muted)">-</span>'}</td>
+                <td>${eq.product_service || '<span style="color:var(--text-muted)">-</span>'}</td>
+                <td>${eq.contact_info || '<span style="color:var(--text-muted)">-</span>'}</td>
+                <td>${eq.budget || '<span style="color:var(--text-muted)">-</span>'}</td>
+                <td>${getConfidenceBadge(eq.confidence_score)}</td>
+                <td><span class="status-badge ${statusClass}">${eq.status}</span></td>
+                <td><button class="btn-logs" onclick="viewLogs('${eq.user_id}')">View Logs</button></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    async function viewLogs(userId) {
+        document.getElementById('logsModal').style.display = 'flex';
+        document.getElementById('modalTitle').innerText = `Chat Session: ${userId}`;
+        const container = document.getElementById('logsContainer');
+        container.innerHTML = '<div style="text-align:center; padding: 2rem;">Loading history...</div>';
+        
+        try {
+            const response = await fetch(`/admin/users/${userId}/logs`);
+            const data = await response.json();
+            renderLogs(data.logs);
+        } catch (error) {
+            container.innerHTML = '<div style="color:red; text-align:center; padding: 2rem;">Error fetching history.</div>';
+        }
+    }
+
+    function renderLogs(logs) {
+        const container = document.getElementById('logsContainer');
+        container.innerHTML = '';
+        
+        logs.forEach(log => {
+            const div = document.createElement('div');
+            const isCustomer = log.sender === 'customer';
+            div.className = `chat-message ${isCustomer ? 'chat-customer' : 'chat-system'}`;
+            
+            const time = new Date(log.timestamp).toLocaleString([], { hour: '2-digit', minute: '2-digit' });
+            div.innerHTML = `
+                ${log.message}
+                <span class="chat-timestamp">${time}</span>
+            `;
+            container.appendChild(div);
+        });
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function closeModal() { document.getElementById('logsModal').style.display = 'none'; }
+    window.onclick = (event) => { if (event.target == document.getElementById('logsModal')) closeModal(); }
+
+    loadEnquiries();
+</script>
+
+</body>
+</html>
