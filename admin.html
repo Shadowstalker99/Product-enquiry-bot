@@ -317,18 +317,20 @@
             <thead>
                 <tr>
                     <th>ID</th>
-                    <th>User</th>
+                    <th>RSO ID</th>
+                    <th>RSO Name</th>
+                    <th>Store</th>
                     <th>Customer Name</th>
                     <th>Product/Service</th>
                     <th>Contact Info</th>
                     <th>Budget</th>
-                    <th>Confidence</th>
+                    <th>Image</th>
                     <th>Status</th>
                     <th style="min-width: 120px;">Actions</th>
                 </tr>
             </thead>
             <tbody id="enquiriesTableBody">
-                <tr><td colspan="9" style="text-align: center;">Loading data...</td></tr>
+                <tr><td colspan="11" style="text-align: center;">Loading data...</td></tr>
             </tbody>
         </table>
     </div>
@@ -392,7 +394,7 @@
         tbody.innerHTML = '';
         
         if (enquiries.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color: var(--text-muted); padding: 3rem;">No matching enquiries found.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; color: var(--text-muted); padding: 3rem;">No matching enquiries found.</td></tr>`;
             return;
         }
 
@@ -405,11 +407,13 @@
             tr.innerHTML = `
                 <td><span style="color:var(--text-muted); font-weight:500;">#${eq.id}</span></td>
                 <td><code style="background:#F3F4F6; padding:0.25rem 0.5rem; border-radius:4px;">${eq.user_id}</code></td>
+                <td>${eq.rso_name || '<span style="color:var(--text-muted)">-</span>'}</td>
+                <td>${eq.store_location || '<span style="color:var(--text-muted)">-</span>'}</td>
                 <td>${eq.customer_name || '<span style="color:var(--text-muted)">-</span>'}</td>
                 <td>${eq.product_service || '<span style="color:var(--text-muted)">-</span>'}</td>
                 <td>${eq.contact_info || '<span style="color:var(--text-muted)">-</span>'}</td>
                 <td>${eq.budget || '<span style="color:var(--text-muted)">-</span>'}</td>
-                <td>${getConfidenceBadge(eq.confidence_score)}</td>
+                <td>${eq.image_data ? '<span style="color:var(--success)">Yes</span>' : '<span style="color:var(--text-muted)">No</span>'}</td>
                 <td><span class="status-badge ${statusClass}">${eq.status}</span></td>
                 <td><button class="btn-logs" onclick="viewLogs('${eq.user_id}')">View Logs</button></td>
             `;

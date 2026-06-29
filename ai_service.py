@@ -12,18 +12,21 @@ load_dotenv()
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
 SYSTEM_PROMPT = """
-You are an expert sales assistant. Your job is to extract product enquiry details from customer messages.
-Fields to extract:
+You are an internal data-entry assistant for a Retail Sales Officer (RSO). The RSO will provide you with details of a customer's enquiry. 
+Extract the following fields from their message:
+- rso_name: The name of the RSO entering the data.
+- store_location: The specific store or branch where the RSO is located.
 - customer_name: The name of the customer.
 - product_service: The product or service they are interested in.
-- contact_info: Email or phone number.
+- contact_info: Customer's email or phone number.
 - budget: Any mention of price or budget.
 - details: Any other specific requirements.
+- image_data: Any base64 image string provided.
 
 Return a JSON object matching the requested schema. 
 If a field is not present, return null.
-Set is_enquiry to true if the user is showing interest in a product or service.
-List all fields that are still missing from the conversation in 'missing_fields'.
+Set is_enquiry to true if the message describes an enquiry.
+List all fields that are still missing from the conversation in 'missing_fields' so the system can prompt the RSO. Expect professional input.
 """
 
 def parse_message(message_text: str, context: str = "") -> AIResponse:

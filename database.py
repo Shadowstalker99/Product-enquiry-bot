@@ -13,11 +13,14 @@ def init_db():
         CREATE TABLE IF NOT EXISTS enquiries (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id TEXT,
+            rso_name TEXT,
+            store_location TEXT,
             customer_name TEXT,
             product_service TEXT,
             contact_info TEXT,
             budget TEXT,
             details TEXT,
+            image_data TEXT,
             status TEXT DEFAULT 'DRAFT',
             retry_count INTEGER DEFAULT 0,
             confidence_score REAL DEFAULT 0.0,
@@ -51,9 +54,9 @@ def create_enquiry(user_id, data, confidence_score):
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute('''
-        INSERT INTO enquiries (user_id, customer_name, product_service, contact_info, budget, details, confidence_score)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-    ''', (user_id, data.customer_name, data.product_service, data.contact_info, data.budget, data.details, confidence_score))
+        INSERT INTO enquiries (user_id, rso_name, store_location, customer_name, product_service, contact_info, budget, details, image_data, confidence_score)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ''', (user_id, data.rso_name, data.store_location, data.customer_name, data.product_service, data.contact_info, data.budget, data.details, data.image_data, confidence_score))
     conn.commit()
     conn.close()
 

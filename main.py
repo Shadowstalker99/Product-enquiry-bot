@@ -56,63 +56,66 @@ def process_customer_message(user_id: str, text: str) -> str:
 
     # 3. Logic: Decide how to respond
     if not ai_result.is_enquiry and not existing_draft:
-        reply_text = "Hi! I'm your assistant. Are you looking for a quote or info on our products?"
+        reply_text = "RSO Assistant ready. Please enter the customer's enquiry details, your name, store location, and optionally attach a reference image."
     
     # Case: We have an existing draft and the user is providing more info
     elif existing_draft:
         enquiry_id = existing_draft['id']
         
-        # --- URGENT Triggers ---
-        if ai_result.confidence_score < 0.65 or existing_draft['retry_count'] >= 2 or not ai_result.is_enquiry:
-            database.mark_enquiry_urgent(enquiry_id)
-            reply_text = "I'm having a little trouble understanding. A human agent has been notified and will review your request shortly."
+        # Merge new info from AI into existing draft
+        updates = {"confidence_score": ai_result.confidence_score}
+        if ai_result.data:
+            updates.update({
+                "rso_name": ai_result.data.rso_name or existing_draft['rso_name'],
+                "store_location": ai_result.data.store_location or existing_draft['store_location'],
+                "customer_name": ai_result.data.customer_name or existing_draft['customer_name'],
+                "product_service": ai_result.data.product_service or existing_draft['product_service'],
+                "contact_info": ai_result.data.contact_info or existing_draft['contact_info'],
+                "budget": ai_result.data.budget or existing_draft['budget'],
+                "details": ai_result.data.details or existing_draft['details'],
+                "image_data": ai_result.data.image_data or existing_draft['image_data']
+            })
+        
+        # Update the database
+        database.update_enquiry(enquiry_id, updates, increment_retry=True)
+        
+        # Check if now complete (including budget)
+        updated_draft = database.get_draft_enquiry(user_id)
+        
+        # We need rso_name, store_location, customer_name, product_service, contact_info, budget
+        missing = []
+        if not updated_draft['rso_name']: missing.append("RSO name")
+        if not updated_draft['store_location']: missing.append("store location")
+        if not updated_draft['customer_name']: missing.append("customer name")
+        if not updated_draft['product_service']: missing.append("product/service")
+        if not updated_draft['contact_info']: missing.append("contact info")
+        if not updated_draft['budget']: missing.append("budget")
+        
+        if not missing:
+            database.finalize_enquiry(enquiry_id)
+            reply_text = f"Perfect! I've logged the enquiry for {updated_draft['customer_name']}."
         else:
-            # Merge new info from AI into existing draft
-            updates = {"confidence_score": ai_result.confidence_score}
-            if ai_result.data:
-                updates.update({
-                    "customer_name": ai_result.data.customer_name or existing_draft['customer_name'],
-                    "product_service": ai_result.data.product_service or existing_draft['product_service'],
-                    "contact_info": ai_result.data.contact_info or existing_draft['contact_info'],
-                    "budget": ai_result.data.budget or existing_draft['budget'],
-                    "details": ai_result.data.details or existing_draft['details']
-                })
-            
-            # Update the database
-            database.update_enquiry(enquiry_id, updates, increment_retry=True)
-            
-            # Check if now complete (including budget)
-            updated_draft = database.get_draft_enquiry(user_id)
-            if updated_draft['product_service'] and updated_draft['contact_info'] and updated_draft['budget']:
-                database.finalize_enquiry(enquiry_id)
-                reply_text = f"Perfect! I've updated your enquiry for {updated_draft['product_service']}. We will reach out soon."
-            else:
-                # Still missing something
-                missing = []
-                if not updated_draft['product_service']: missing.append("product/service")
-                if not updated_draft['contact_info']: missing.append("email/phone")
-                if not updated_draft['budget']: missing.append("budget")
-                reply_text = f"Thanks! I still need your {', '.join(missing)} to finish the request."
+            reply_text = f"Draft updated. Still missing: {', '.join(missing)}."
 
     # Case: New Enquiry
     else:
-        # --- URGENT Triggers for New Enquiry ---
-        if ai_result.confidence_score < 0.65:
-            # Create a new draft and immediately mark it as urgent
-            database.create_enquiry(user_id, ai_result.data, ai_result.confidence_score)
-            new_draft = database.get_draft_enquiry(user_id)
-            database.mark_enquiry_urgent(new_draft['id'])
-            reply_text = "I'm having a little trouble understanding. A human agent has been notified and will review your request shortly."
+        # Create a new draft
+        database.create_enquiry(user_id, ai_result.data, ai_result.confidence_score)
+        new_draft = database.get_draft_enquiry(user_id)
+        
+        missing = []
+        if not new_draft['rso_name']: missing.append("RSO name")
+        if not new_draft['store_location']: missing.append("store location")
+        if not new_draft['customer_name']: missing.append("customer name")
+        if not new_draft['product_service']: missing.append("product/service")
+        if not new_draft['contact_info']: missing.append("contact info")
+        if not new_draft['budget']: missing.append("budget")
+        
+        if not missing:
+            database.finalize_enquiry(new_draft['id'])
+            reply_text = f"Got it! I've recorded the enquiry for {ai_result.data.customer_name}."
         else:
-            # Create a new draft
-            database.create_enquiry(user_id, ai_result.data, ai_result.confidence_score)
-            new_draft = database.get_draft_enquiry(user_id)
-            
-            if not ai_result.missing_fields:
-                database.finalize_enquiry(new_draft['id'])
-                reply_text = f"Got it! I've recorded your enquiry for {ai_result.data.product_service}."
-            else:
-                reply_text = f"I've started a request for you. Could you please provide your {', '.join(ai_result.missing_fields)}?"
+            reply_text = f"I've started a draft. Please provide: {', '.join(missing)}."
 
     # 4. Log the system reply and return
     database.log_chat(user_id, "system", reply_text)
